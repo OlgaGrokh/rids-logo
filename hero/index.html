@@ -20,17 +20,17 @@ footer{height:60px}
 </style></head><body>
 <div class="wrap">
 <h1 class="t">Фон главного экрана: варианты</h1>
-<p class="s">Сверху — текущий вариант. Ниже четыре варианта: рёбра в 1,5, 2, 3 и 4 раза шире, рельеф почти плоский, палитра глубже и приглушённее. Чем шире рёбра, тем сдержаннее цвет, свет и движение.</p>
+<p class="s">Сверху — текущий вариант. Ниже четыре варианта: рёбра в 2, 3 и 4 раза шире, рельеф почти плоский, палитра глубже и приглушённее. В вариантах 2 и 3 чем шире рёбра, тем сдержаннее цвет, свет и движение; вариант 4 — ширина как у варианта 3, цвет и движение мягче.</p>
 <div class="lab"><b>Сейчас на v3</b><span>рёбра 16 px</span></div></div>
 <div class="wrap"><div class="hero"><canvas data-v="now"></canvas><div class="txt"><h2>Российско-Индийский деловой&nbsp;Совет</h2><p>Способствуем всестороннему развитию партнёрства России и&nbsp;Индии, объединяя бизнес, технологии, инвестиции и&nbsp;человеческий капитал двух стран</p></div></div></div>
-<div class="wrap"><div class="lab"><b>Вариант 1 — рёбра ×1,5</b><span>24 px, глубже, плоский рельеф</span></div></div>
-<div class="wrap"><div class="hero"><canvas data-v="x15"></canvas><div class="txt"><h2>Российско-Индийский деловой&nbsp;Совет</h2><p>Способствуем всестороннему развитию партнёрства России и&nbsp;Индии, объединяя бизнес, технологии, инвестиции и&nbsp;человеческий капитал двух стран</p></div></div></div>
-<div class="wrap"><div class="lab"><b>Вариант 2 — рёбра ×2</b><span>32 px, глубже, плоский рельеф</span></div></div>
+<div class="wrap"><div class="lab"><b>Вариант 1 — рёбра ×2</b><span>32 px, глубже, плоский рельеф</span></div></div>
 <div class="wrap"><div class="hero"><canvas data-v="x2"></canvas><div class="txt"><h2>Российско-Индийский деловой&nbsp;Совет</h2><p>Способствуем всестороннему развитию партнёрства России и&nbsp;Индии, объединяя бизнес, технологии, инвестиции и&nbsp;человеческий капитал двух стран</p></div></div></div>
-<div class="wrap"><div class="lab"><b>Вариант 3 — рёбра ×3, солиднее</b><span>48 px, глубокая палитра, свет и движение спокойнее</span></div></div>
+<div class="wrap"><div class="lab"><b>Вариант 2 — рёбра ×3, солиднее</b><span>48 px, глубокая палитра, свет и движение спокойнее</span></div></div>
 <div class="wrap"><div class="hero"><canvas data-v="x3"></canvas><div class="txt"><h2>Российско-Индийский деловой&nbsp;Совет</h2><p>Способствуем всестороннему развитию партнёрства России и&nbsp;Индии, объединяя бизнес, технологии, инвестиции и&nbsp;человеческий капитал двух стран</p></div></div></div>
-<div class="wrap"><div class="lab"><b>Вариант 4 — рёбра ×4, максимально сдержанно</b><span>64 px, самая глубокая палитра, медленное движение</span></div></div>
+<div class="wrap"><div class="lab"><b>Вариант 3 — рёбра ×4, максимально сдержанно</b><span>64 px, самая глубокая палитра, медленное движение</span></div></div>
 <div class="wrap"><div class="hero"><canvas data-v="x4"></canvas><div class="txt"><h2>Российско-Индийский деловой&nbsp;Совет</h2><p>Способствуем всестороннему развитию партнёрства России и&nbsp;Индии, объединяя бизнес, технологии, инвестиции и&nbsp;человеческий капитал двух стран</p></div></div></div>
+<div class="wrap"><div class="lab"><b>Вариант 4 — рёбра ×4, цвет и движение как у ×1,5</b><span>64 px, палитра и анимация варианта с рёбрами 24 px</span></div></div>
+<div class="wrap"><div class="hero"><canvas data-v="x4c"></canvas><div class="txt"><h2>Российско-Индийский деловой&nbsp;Совет</h2><p>Способствуем всестороннему развитию партнёрства России и&nbsp;Индии, объединяя бизнес, технологии, инвестиции и&nbsp;человеческий капитал двух стран</p></div></div></div>
 <footer></footer>
 <script>
 var FS=`precision highp float;
@@ -107,7 +107,8 @@ var SETS={
  x15:{rib:24,ts:1,p:{STR:.32,ECHO:.24,BOOST:.25,REL:.20,MAG:-1.0,DEPTH:1}},
  x2:{rib:32,ts:1,p:{STR:.32,ECHO:.24,BOOST:.25,REL:.20,MAG:-1.0,DEPTH:1}},
  x3:{rib:48,ts:.7,p:{STR:.26,ECHO:.18,BOOST:0,REL:.15,MAG:-.8,FLG:1.25,DEPTH:1.45}},
- x4:{rib:64,ts:.6,p:{STR:.22,ECHO:.14,BOOST:0,REL:.12,MAG:-.7,FLG:1.0,DEPTH:1.7}}
+ x4:{rib:64,ts:.6,p:{STR:.22,ECHO:.14,BOOST:0,REL:.12,MAG:-.7,FLG:1.0,DEPTH:1.7}},
+ x4c:{rib:64,ts:1,p:{STR:.32,ECHO:.24,BOOST:.25,REL:.20,MAG:-1.0,DEPTH:1}}
 };
 document.querySelectorAll('canvas[data-v]').forEach(function(cv){
  var S=SETS[cv.dataset.v],P=Object.assign({},BASE,S.p);
