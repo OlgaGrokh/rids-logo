@@ -394,7 +394,8 @@
       var mk = g.port ? 'linear-gradient(180deg,rgba(0,0,0,.25) 45%,#000 72%)' : 'linear-gradient(90deg,rgba(0,0,0,.3) 10%,#000 55%)';
       host.insertAdjacentHTML('beforeend', weaveBands(clasp4(g), /<path d="[^"]*" fill="none" stroke="url\(#k4\w+\)"[^>]*\/>/g)
         .replace('<svg ', '<svg style="-webkit-mask-image:' + mk + ';mask-image:' + mk + '" '));
-      animate4(host.lastElementChild, g);
+      // Olga 04.12: static for now (the concept first, the animation later); ?anim=1 shows the animation draft
+      if (/[?&]anim=1/.test(location.search)) animate4(host.lastElementChild, g);
     }
     else host.innerHTML = F[V](g);
   }
