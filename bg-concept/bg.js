@@ -292,6 +292,88 @@
     return sv.replace(re, function (m) { return m + m.replace(/stroke="url\(#\w+\)"/, 'stroke="url(#wv)"').replace(/ opacity="[^"]*"/, '').replace('/>', ' opacity=".13"/>'); });
   }
 
+
+  /* Animation of variant 4 (Olga 04.12): colour flows upwards along the bands —
+     red→blue comes in from the upper right along the bottom thick band, turns at the bend and leaves upwards along the top thin band;
+     orange→turquoise does the same from the bottom thin band into the top thick band (half a cycle later).
+     Now and then light runs along a few fine strands; a soft sheen drifts across the cloth. ?t=<seconds> freezes a moment. */
+  var ANIM = null;
+  function animate4(svgEl, g) {
+    if (ANIM) ANIM.stop();
+    var NS = 'http://www.w3.org/2000/svg', W = g.W, H = g.H, q = new URLSearchParams(location.search), tFix = q.has('t') ? +q.get('t') : null;
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches && tFix === null;
+    function band(id) { return svgEl.querySelector('path[stroke="url(#' + id + ')"]'); }
+    function firstVisible(p, len) { // length at which the path enters the screen
+      for (var l = 0; l < len; l += 12) { var pt = p.getPointAtLength(l); if (pt.x > -40 && pt.x < W + 40 && pt.y > -40 && pt.y < H + 40) return Math.max(0, l - 12); }
+      return 0;
+    }
+    function hex(c) { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }
+    function colAt(st, u) { // st: colours spread evenly over 0..1
+      u = Math.min(1, Math.max(0, u)) * (st.length - 1); var i = Math.min(st.length - 2, Math.floor(u)), t = u - i, a = hex(st[i]), b = hex(st[i + 1]);
+      return 'rgb(' + [0, 1, 2].map(function (k) { return Math.round(a[k] + (b[k] - a[k]) * t); }) + ')';
+    }
+    // moving parts live in their own light layer, so the big static picture is never repainted
+    var ov = document.createElementNS(NS, 'svg'); ov.setAttribute('width', W); ov.setAttribute('height', H); ov.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    ov.setAttribute('style', (svgEl.getAttribute('style') || '') + ';position:absolute;left:0;top:0;will-change:contents');
+    var layer = document.createElementNS(NS, 'g'), ovDefs = document.createElementNS(NS, 'defs'); ov.appendChild(ovDefs); ov.appendChild(layer); host.appendChild(ov);
+    var defs = ovDefs, pid = 0;
+    function pulse(src, peak, width) { // a soft travelling glow on a copy of the path: a dash with a gradient along it
+      var len = src.getTotalLength(), id = 'pg' + (pid++), gr = document.createElementNS(NS, 'linearGradient');
+      gr.setAttribute('id', id); gr.setAttribute('gradientUnits', 'userSpaceOnUse');
+      var stops = [0, .5, 1].map(function (o) { var st = document.createElementNS(NS, 'stop'); st.setAttribute('offset', o); st.setAttribute('stop-opacity', o === .5 ? peak : 0); gr.appendChild(st); return st; });
+      defs.appendChild(gr);
+      var e = document.createElementNS(NS, 'path'); e.setAttribute('d', src.getAttribute('d')); e.setAttribute('fill', 'none');
+      e.setAttribute('stroke', 'url(#' + id + ')'); e.setAttribute('stroke-width', width || src.getAttribute('stroke-width')); e.setAttribute('stroke-linecap', 'butt'); layer.appendChild(e);
+      return { len: len, s0: firstVisible(src, len),
+        set: function (pos, seg, col) {
+          if (pos < -seg || pos > len + seg) { e.setAttribute('visibility', 'hidden'); return; }
+          e.setAttribute('visibility', 'visible');
+          var p1 = src.getPointAtLength(Math.max(0, pos - seg / 2)), p2 = src.getPointAtLength(Math.min(len, pos + seg / 2));
+          if (Math.hypot(p2.x - p1.x, p2.y - p1.y) < 1) { e.setAttribute('visibility', 'hidden'); return; }
+          // the glow window: fixed in path length, the gradient between its two ends
+          var a1 = pos - seg / 2, a2 = pos + seg / 2, c1 = Math.max(0, a1), c2 = Math.min(len, a2);
+          gr.setAttribute('x1', f(p1.x)); gr.setAttribute('y1', f(p1.y)); gr.setAttribute('x2', f(p2.x)); gr.setAttribute('y2', f(p2.y));
+          var m = (pos - c1) / Math.max(1, c2 - c1); stops[1].setAttribute('offset', clamp01(m));
+          stops[0].setAttribute('stop-opacity', a1 < 0 ? peak * clamp01(-a1 / (seg / 2)) : 0); stops[2].setAttribute('stop-opacity', a2 > len ? peak * clamp01((a2 - len) / (seg / 2)) : 0);
+          stops.forEach(function (st) { st.setAttribute('stop-color', col); });
+          e.setAttribute('stroke-dasharray', f(c2 - c1) + ' ' + f(len + seg)); e.setAttribute('stroke-dashoffset', f(-c1));
+        } };
+    }
+    function clamp01(v) { return Math.min(1, Math.max(0, v)); }
+    var chains = [
+      { a: pulse(band('k4b1'), .9), b: pulse(band('k4a2'), .9), off: 0,
+        cols: ['#FF4456', '#C8406E', '#6B5CC8', '#4A86F0', '#4A86F0', '#6FC8DA', '#E8FFFB'] },
+      { a: pulse(band('k4b2'), .9), b: pulse(band('k4a1'), .9), off: .5,
+        cols: ['#FFB24E', '#F09A3A', '#7CC48E', '#3FD6C0', '#3FD6C0', '#9BE8DE', '#F0FFFC'] }
+    ];
+    // light along a few fine strands
+    var strands = [].slice.call(svgEl.querySelectorAll('path[stroke="url(#ga)"],path[stroke="url(#gb)"]')).filter(function (p, i) { return i % 7 === 3 && +p.getAttribute('opacity') > .3; }).slice(0, 10);
+    var sp = strands.map(function (p, i) { var o = pulse(p, .75, 1.6); o.per = 11 + (i * 3.7) % 7; o.ph = (i * .37) % 1; return o; });
+    // a soft sheen drifting along the clasp diagonal
+    var sheen = document.createElement('div');
+    sheen.style.cssText = 'position:absolute;left:-100%;top:-100%;width:300%;height:300%;pointer-events:none;will-change:transform;background:linear-gradient(135deg,rgba(190,255,245,0) 44%,rgba(190,255,245,.06) 50%,rgba(190,255,245,0) 56%)';
+    host.insertBefore(sheen, svgEl);
+    var T = 9, seg = 260 * Math.max(.7, g.s), raf = 0, t0 = performance.now();
+    function frame(now) {
+      var t = tFix !== null ? tFix : (now - t0) / 1000;
+      chains.forEach(function (c) {
+        var ph = ((t / T + c.off) % 1 + 1) % 1, run = ph / .9; // 10% of the cycle: rest
+        var la = c.a.len - c.a.s0 + seg / 2, lb = c.b.len - c.b.s0 + seg / 2, tot = la + lb, d = run * tot;
+        if (run > 1) { c.a.set(-1e6, seg, '#000'); c.b.set(-1e6, seg, '#000'); return; }
+        var col = colAt(c.cols, run);
+        // the colour leaves the bottom band at its bend and enters the top band at the same time
+        c.a.set(c.a.s0 - seg / 2 + d, seg, col);
+        c.b.set(c.b.s0 - seg / 2 + (d - la) + seg / 2, seg, col);
+      });
+      sp.forEach(function (o) { var ph = ((t / o.per + o.ph) % 1), L = 140 * Math.max(.7, g.s); o.set(o.s0 + ph * (o.len - o.s0) * 1.4, L, '#EFFFFC'); });
+      var sx = (((t / 22) % 1) - .5) * 66; sheen.style.transform = 'translate(' + sx + '%,' + sx + '%)';
+      if (tFix === null && !still && svgEl.isConnected) raf = requestAnimationFrame(frame);
+    }
+    if (still) { chains.forEach(function (c) { c.a.set(-1e6, seg, '#000'); c.b.set(-1e6, seg, '#000'); }); sp.forEach(function (o) { o.set(-1e6, 10, '#000'); }); }
+    else raf = requestAnimationFrame(frame);
+    ANIM = { stop: function () { cancelAnimationFrame(raf); if (sheen.parentNode) sheen.remove(); if (ov.parentNode) ov.remove(); } };
+  }
+
   var F = [null, clasp, silk, lattice, overlap, facets];
   function draw() {
     var hero = host.parentNode, g = geo(hero.clientWidth, hero.clientHeight);
@@ -307,11 +389,12 @@
     }
     else if (V === 4) { // variant 3 with coloured bands and strands across the whole screen
       var c4 = host.querySelector('canvas') || host.appendChild(document.createElement('canvas')); fabric(g, c4);
-      var o4 = host.querySelector('svg'); if (o4) o4.remove();
+      if (ANIM) { ANIM.stop(); ANIM = null; } [].forEach.call(host.querySelectorAll('svg'), function (e) { e.remove(); });
       // the text side stays calm: a CSS mask on the whole layer (an SVG mask breaks in Chrome at 2x)
       var mk = g.port ? 'linear-gradient(180deg,rgba(0,0,0,.25) 45%,#000 72%)' : 'linear-gradient(90deg,rgba(0,0,0,.3) 10%,#000 55%)';
       host.insertAdjacentHTML('beforeend', weaveBands(clasp4(g), /<path d="[^"]*" fill="none" stroke="url\(#k4\w+\)"[^>]*\/>/g)
         .replace('<svg ', '<svg style="-webkit-mask-image:' + mk + ';mask-image:' + mk + '" '));
+      animate4(host.lastElementChild, g);
     }
     else host.innerHTML = F[V](g);
   }
