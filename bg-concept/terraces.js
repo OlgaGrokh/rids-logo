@@ -10,6 +10,10 @@
    up (every ~8 s) — a faint light on all strips, and on the two flag strips it lights the flag colours as it passes
    (white-blue-red / saffron-white-green, top to bottom inside the impulse), then they fade back into the gradient.
    Reads as growth: the two countries rising together.
+   Olga 07.12, third pass: the impulse more expressive and no literal flag bands — a wave of light with a brighter front lifts
+   the relief and sets the light edges of the terraces on fire; on the two strips the flag colours come as light, not as a flag:
+   soft spots of blue, red and white light / saffron, green and warm white light, shimmering and rising faster than the wave,
+   glowing from within the strips and spilling onto their neighbours.
    Host: #hbg (hero-N.html of drafts/v3-hero-bg) or any element with [data-terraces]. Reduced motion → a still frame.
    Tuning from the URL for the draft: ?wave=.3&sway=1.15&live=1.45&flow=1&speed=1 */
 (function () {
@@ -36,8 +40,8 @@
     /* the turquoise layers of different depth (as TL in bg.js) */
     'vec3 TL(int i){if(i==0)return vec3(8.,88.,102.);if(i==1)return vec3(11.,106.,118.);if(i==2)return vec3(9.,96.,110.);return vec3(13.,116.,126.);}',
     'int imod(int a,int m){return a-(a/m)*m;}',
-    /* the flag colours inside the impulse: u 0 → 1 from the top of the impulse to its bottom */
-    'vec3 tri(vec3 c0,vec3 c1,vec3 c2,float u){return mix(mix(c0,c1,ss(.22,.42,u)),c2,ss(.58,.78,u));}',
+    'float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+    'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y);}',
     'vec3 layerCol(int k,float b){',
     ' int jj=k<0?-k-1:k;vec3 tq=TL(imod(jj+(k<0?1:3),4));if(k<0)return tq;',
     ' vec3 deep=imod(jj,2)==1?vec3(10.,78.,119.):vec3(7.,60.,98.);if(jj>6)deep=imod(jj,2)==1?vec3(8.,56.,92.):vec3(7.,44.,75.);',
@@ -73,13 +77,11 @@
     '  gc=mix(gc,vec3(7.,40.,72.),ss(.78,1.08,gt));',
     '  float glz=exp(-(pow((a-.78)*asp*.55,2.)+pow(b-.3,2.))/.16);',
     '  col=mix(gc,vec3(26.,156.,156.),glz*.3);}',
-    /* the impulse: rises from below the bottom to above the top, then a pause; slightly tilted along the strips */
-    ' float ph2=fract(T/8.),ctr=1.3-ph2*1.75,hw=PORT>.5?.16:.24;',
+    /* the impulse: a wave of light rises from below the bottom to above the top, then a pause; slightly tilted along the strips;
+       a brighter leading front */
+    ' float ph2=fract(T/8.),ctr=1.3-ph2*1.75,hw=PORT>.5?.2:.3;',
     ' float bi=b+(a-.75)*.06,dv=(bi-ctr)/hw,env=exp(-dv*dv)*FLOW;',
-    ' col*=1.+.07*env;col+=vec3(6.,18.,18.)*env;', /* a faint light on every strip */
-    ' if(k==-1||k==0){float u=clamp(dv*.5+.5,0.,1.),lit=ss(.08,.7,env);',
-    '  vec3 fcol=k==-1?tri(vec3(214.,226.,238.),vec3(36.,76.,172.),vec3(170.,30.,52.),u):tri(vec3(236.,136.,38.),vec3(232.,226.,210.),vec3(24.,136.,90.),u);',
-    '  col=mix(col,fcol,lit);}',
+    ' float front=exp(-pow((bi-(ctr-hw*.5))/(hw*.32),2.))*FLOW;',
     /* the cascade: each layer a step lower than its left neighbour — soft cast shadow, a light top edge; flatter past the flags */
     ' float calm=PORT>.5?.5+.5*ss(.4,.8,b):.45+.55*ss(.1,.55,a);',
     ' float dl=s0-lo,dr=hi-s0,fl=k>=1?max(.38,1.-.14*float(k)):1.;',
@@ -87,6 +89,23 @@
     ' if(dr<1.6)mult+=.15*fl*calm*(1.-dr/1.6);',
     ' mult*=1.-.08*float(k+K)/float(2*K);',
     ' vec3 c=col*mult;',
+    /* the wave lifts the relief: a little more light, and the light edges of the terraces catch fire as it passes */
+    ' c*=1.+.10*env;',
+    ' float eR=exp(-dr/(2.2*SC)),eL=exp(-dl/(3.*SC));',
+    ' c+=vec3(70.,190.,185.)*(eR*.55+eL*.15)*(env*.55+front*.95)*fl;',
+    /* the flag light — not the flags drawn, but light in their colours: soft spots that shimmer and rise faster than the wave,
+       glowing from within the two strips and spilling onto their neighbours */
+    ' vec2 np=vec2(s0/(70.*SC),b*2.4+T*.55);',
+    ' float n1=vn(np+vec2(0.,T*.12)),n2=vn(np*1.6+vec2(5.2,T*.3)),n3=vn(np*.7+vec2(-3.1,T*.18));',
+    ' float lit=ss(.06,.7,env),shim=.62+.38*n3,spot=.6+.4*ss(.25,.8,n2*.6+n3*.6);',
+    ' float m1=n1*.65+clamp(dv*.5+.5,0.,1.)*.35;',  /* a loose tendency only: blue / saffron leading, red / green behind */
+    ' float sRU=k==-1?1.:(k==-2?exp(-dr/(22.*SC)):(k==0?.5*exp(-dl/(10.*SC)):0.));',
+    ' float sIN=k==0?1.:(k==1?exp(-dl/(22.*SC)):(k==-1?.5*exp(-dr/(10.*SC)):0.));',
+    ' vec3 lr=mix(vec3(42.,104.,245.),vec3(245.,44.,72.),ss(.4,.6,m1));lr=mix(lr,vec3(235.,242.,255.),ss(.6,.95,n2)*.7);',
+    ' vec3 li=mix(vec3(255.,162.,38.),vec3(26.,200.,118.),ss(.4,.6,m1+.04));li=mix(li,vec3(255.,244.,220.),ss(.6,.95,n2)*.7);',
+    ' float iRU=lit*sRU*spot*shim,iIN=lit*sIN*spot*shim;',
+    ' if(k==-1)c=mix(c,lr*(.82+.3*mult),iRU);else c+=lr*iRU*.32;',
+    ' if(k==0)c=mix(c,li*(.82+.3*mult),iIN);else c+=li*iIN*.32;',
     /* the cinematic grade: richer colour, a cool-turquoise key light from the upper right, deep tone-on-tone corners, soft S-curve */
     ' float lu=(c.r+c.g+c.b)/3.;c+=(c-lu)*.16;',
     ' float asp3=W/H,kx=(a-.9)*asp3,ky=b-.05,key=exp(-(kx*kx+ky*ky)/.55);c+=vec3(26.,58.,60.)*key;',
