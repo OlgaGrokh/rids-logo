@@ -157,11 +157,12 @@
     '   float lw=deep(t3,10.6,-1.*W0,.7,s0,b,W0,T)+deep(t3,26.,-2.2*W0,.74,s0,b,W0,T)+deep(t3+31.,26.,-2.2*W0,.74,s0,b,W0,T);',
     '   ls*=.85;lw*=1.15;L=lu+ls+lw;tint=(UM*lu+SF*ls+WT*lw)/max(L,1e-3);',
     '  }else if(MODE>7.5){', /* «Перелив» and its variations */
-    '   float slow=MODE>11.5?1.:0.,d1=slow>.5?14.:11.,d2=slow>.5?17.:13.5;',
+    '   float slow=MODE>11.5?1.:0.,d1=slow>.5?14.:9.5,d2=slow>.5?17.:11.;', /* Olga 07.12: the light comes more often — shorter rises */
     '   float t2=mod(T,d1+d2),dir=t2<d1?0.:1.,p=dir<.5?t2/d1:(t2-d1)/d2;',
     '   float q2=2.*p-1.,el=.5+.5*sign(q2)*pow(abs(q2),1.6);', /* «медленно»: the light lingers around the middle */
-    '   float ctr=1.36-(slow>.5?el:ss(0.,.9,p))*1.86,br=.5+.5*sin(T*.9+dir*2.)*cos(T*.37+1.),z=.86+.28*br;',
-    '   float bt=b+(a-.75)*.1,dv=(bt-ctr)/((PORT>.5?.3:.44)*z),on=ss(0.,.08,p)*(1.-ss(.86,1.,p));',
+    '   float ctr=slow>.5?1.36-el*1.86:1.18-mix(p,ss(0.,1.,p),.55)*1.45,', /* starts at the bottom edge, leaves just past the top: no empty screen in between */
+    '        br=.5+.5*sin(T*.9+dir*2.)*cos(T*.37+1.),z=.86+.28*br;',
+    '   float bt=b+(a-.75)*.1,dv=(bt-ctr)/((PORT>.5?.3:.44)*z),on=slow>.5?ss(0.,.08,p)*(1.-ss(.86,1.,p)):ss(0.,.05,p)*(1.-ss(.9,1.,p));',
     '   vec3 lo3=dir<.5?UM:SF,hi3=dir<.5?SF:UM;', /* bottom colour → clear light → top colour */
     '   vec4 tr=MODE<8.5?vec4(.12,.48,.52,.88):(MODE<10.5?vec4(.36,.49,.51,.64):(MODE<11.5?vec4(.46,.5,.5,.54):vec4(.36,.48,.52,.64)));',
     '   float wk=MODE>10.5&&MODE<11.5?.55:1.;', /* «вспышка»: the turn only half-way to the clear light, carried by the flash */
