@@ -5,15 +5,21 @@
      at rest they are a little straighter than in the still picture;
    - the gradient and the light do NOT move — the picture lives through the movement of the lines;
    - only the two flag strips carry moving colour: their colours flow slowly from the bottom up.
+   Olga 07.12, second pass: the strips straighter at rest (WAVE .3) and the sway a little livelier (faster, a touch wider);
+   the two flag strips are in the colour of the common gradient now; a soft impulse rises over the whole screen from the bottom
+   up (every ~8 s) — a faint light on all strips, and on the two flag strips it lights the flag colours as it passes
+   (white-blue-red / saffron-white-green, top to bottom inside the impulse), then they fade back into the gradient.
+   Reads as growth: the two countries rising together.
    Host: #hbg (hero-N.html of drafts/v3-hero-bg) or any element with [data-terraces]. Reduced motion → a still frame.
-   Tuning from the URL for the draft: ?wave=.5&sway=1&flow=1&speed=1 */
+   Tuning from the URL for the draft: ?wave=.3&sway=1.15&live=1.45&flow=1&speed=1 */
 (function () {
   var host = document.getElementById('hbg') || document.querySelector('[data-terraces]'); if (!host) return;
   var q = new URLSearchParams(location.search);
   function num(k, d) { var v = parseFloat(q.get(k)); return isFinite(v) ? v : d; }
-  var WAVE = num('wave', .5),   // the resting bend of the strips (the still picture had .8)
-    SWAY = num('sway', 1),      // how much they move
-    FLOW = num('flow', 1),      // colour flow in the flag strips
+  var WAVE = num('wave', .3),   // the resting bend of the strips (the still picture had .8)
+    SWAY = num('sway', 1.15),   // how much they move
+    LIVE = num('live', 1.45),   // how fast they sway (1 = the first animated version)
+    FLOW = num('flow', 1),      // strength of the impulse
     SPEED = num('speed', 1);
   var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var cv = host.querySelector('canvas') || host.appendChild(document.createElement('canvas'));
@@ -24,28 +30,21 @@
   var VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   var FS = [
     'precision highp float;',
-    'uniform vec2 R;uniform float T,DPR,SC,SLOPE,NORM,RIGHTX,PORT,WAVE,SWAY,FLOW;',
+    'uniform vec2 R;uniform float T,TS,DPR,SC,SLOPE,NORM,RIGHTX,PORT,WAVE,SWAY,FLOW;',
     'const int K=16;',
     'float ss(float a,float b,float v){float t=clamp((v-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}',
     /* the turquoise layers of different depth (as TL in bg.js) */
     'vec3 TL(int i){if(i==0)return vec3(8.,88.,102.);if(i==1)return vec3(11.,106.,118.);if(i==2)return vec3(9.,96.,110.);return vec3(13.,116.,126.);}',
     'int imod(int a,int m){return a-(a/m)*m;}',
-    /* flag colours flowing up: a repeating sequence of the three colours, soft joints; at t=0 the same order as the still picture
-       (top → bottom: white, blue, red / saffron, white, green) */
-    'vec3 flow3(vec3 c0,vec3 c1,vec3 c2,float u){u=fract(u)*3.;float i=floor(u),f=ss(.62,1.,fract(u));',
-    ' vec3 a=i<.5?c0:(i<1.5?c1:c2),b=i<.5?c1:(i<1.5?c2:c0);return mix(a,b,f);}',
-    'vec3 flagC(int which,float b){',
-    ' float u=(b-.06)/.72*(2./3.)+.08-FLOW*T*.045;', /* colour moves up: the pattern slides towards smaller b */
-    ' if(which==0)return flow3(vec3(206.,220.,234.),vec3(34.,72.,164.),vec3(160.,28.,48.),u);',
-    ' return flow3(vec3(230.,130.,36.),vec3(226.,220.,204.),vec3(22.,128.,86.),u);}',
+    /* the flag colours inside the impulse: u 0 → 1 from the top of the impulse to its bottom */
+    'vec3 tri(vec3 c0,vec3 c1,vec3 c2,float u){return mix(mix(c0,c1,ss(.22,.42,u)),c2,ss(.58,.78,u));}',
     'vec3 layerCol(int k,float b){',
-    ' if(k==-1)return flagC(0,b);if(k==0)return flagC(1,b);',
     ' int jj=k<0?-k-1:k;vec3 tq=TL(imod(jj+(k<0?1:3),4));if(k<0)return tq;',
     ' vec3 deep=imod(jj,2)==1?vec3(10.,78.,119.):vec3(7.,60.,98.);if(jj>6)deep=imod(jj,2)==1?vec3(8.,56.,92.):vec3(7.,44.,75.);',
     ' return mix(tq,deep,min(1.,(float(jj)-.5)/5.));}',
     'void main(){',
     ' vec2 fc=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);', /* device px, y down */
-    ' float W=R.x/DPR,H=R.y/DPR,X=fc.x/DPR,a=fc.x/R.x,b=fc.y/R.y,t=T;',
+    ' float W=R.x/DPR,H=R.y/DPR,X=fc.x/DPR,a=fc.x/R.x,b=fc.y/R.y,t=TS;',
     /* the seam: its resting bend (WAVE) and a slow travelling sway */
     ' float ph=(b-.5)*3.14159;',
     ' float wv0=WAVE*(W*.028*sin(ph*2.4)+W*.012*sin(ph*5.2))',
@@ -68,13 +67,19 @@
     '  if(!found){lo=-1e5;hi=prev;k=-K;}',
     ' }',
     ' vec3 col;',
-    ' if(k==-1||k==0){float f=clamp((s0-lo)/max(1.,hi-lo),0.,1.);col=mix(layerCol(k,b),layerCol(k+1,b),f*.18);}',
-    ' else{', /* one deep gradient under all the turquoise layers — fixed on the screen */
+    ' {', /* one deep gradient under all the layers, the flag strips too — fixed on the screen */
     '  float asp=W/H,gt=clamp((a*.62+b*.38)*1.05-.05,0.,1.);',
     '  vec3 gc=gt<.5?mix(vec3(5.,58.,76.),vec3(12.,112.,122.),ss(0.,.5,gt)):mix(vec3(12.,112.,122.),vec3(8.,54.,98.),ss(.5,1.,gt));',
     '  gc=mix(gc,vec3(7.,40.,72.),ss(.78,1.08,gt));',
     '  float glz=exp(-(pow((a-.78)*asp*.55,2.)+pow(b-.3,2.))/.16);',
     '  col=mix(gc,vec3(26.,156.,156.),glz*.3);}',
+    /* the impulse: rises from below the bottom to above the top, then a pause; slightly tilted along the strips */
+    ' float ph2=fract(T/8.),ctr=1.3-ph2*1.75,hw=PORT>.5?.16:.24;',
+    ' float bi=b+(a-.75)*.06,dv=(bi-ctr)/hw,env=exp(-dv*dv)*FLOW;',
+    ' col*=1.+.07*env;col+=vec3(6.,18.,18.)*env;', /* a faint light on every strip */
+    ' if(k==-1||k==0){float u=clamp(dv*.5+.5,0.,1.),lit=ss(.08,.7,env);',
+    '  vec3 fcol=k==-1?tri(vec3(214.,226.,238.),vec3(36.,76.,172.),vec3(170.,30.,52.),u):tri(vec3(236.,136.,38.),vec3(232.,226.,210.),vec3(24.,136.,90.),u);',
+    '  col=mix(col,fcol,lit);}',
     /* the cascade: each layer a step lower than its left neighbour — soft cast shadow, a light top edge; flatter past the flags */
     ' float calm=PORT>.5?.5+.5*ss(.4,.8,b):.45+.55*ss(.1,.55,a);',
     ' float dl=s0-lo,dr=hi-s0,fl=k>=1?max(.38,1.-.14*float(k)):1.;',
@@ -98,7 +103,7 @@
   var pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr); gl.useProgram(pr);
   var bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   var lp = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
-  var U = {}; ['R', 'T', 'DPR', 'SC', 'SLOPE', 'NORM', 'RIGHTX', 'PORT', 'WAVE', 'SWAY', 'FLOW'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+  var U = {}; ['R', 'T', 'TS', 'DPR', 'SC', 'SLOPE', 'NORM', 'RIGHTX', 'PORT', 'WAVE', 'SWAY', 'FLOW'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
 
   function frame(tsec) {
     var dpr = Math.min(window.devicePixelRatio || 1, 2), W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
@@ -106,9 +111,10 @@
     gl.viewport(0, 0, w, h);
     var port = W < H * 1.05, s = port ? W / 900 : Math.min(W / 1440, H / 760), sc = Math.max(.75, s);
     var slope = (port ? .12 : .2) * W / H, norm = Math.sqrt(1 + slope * slope);
-    gl.uniform2f(U.R, w, h); gl.uniform1f(U.T, tsec); gl.uniform1f(U.DPR, dpr); gl.uniform1f(U.SC, sc);
+    gl.uniform2f(U.R, w, h); gl.uniform1f(U.T, tsec); gl.uniform1f(U.TS, tsec * LIVE); gl.uniform1f(U.DPR, dpr); gl.uniform1f(U.SC, sc);
     gl.uniform1f(U.SLOPE, slope); gl.uniform1f(U.NORM, norm); gl.uniform1f(U.RIGHTX, W - (53 + 62 + 71 + 80 + 89) * sc * norm);
-    gl.uniform1f(U.PORT, port ? 1 : 0); gl.uniform1f(U.WAVE, WAVE); gl.uniform1f(U.SWAY, RM ? 0 : SWAY); gl.uniform1f(U.FLOW, RM ? 0 : FLOW);
+    gl.uniform1f(U.PORT, port ? 1 : 0); gl.uniform1f(U.WAVE, WAVE); gl.uniform1f(U.SWAY, RM ? 0 : SWAY); gl.uniform1f(U.FLOW, FLOW);
+    if (RM) gl.uniform1f(U.T, 3.9); // reduced motion: a still frame with the impulse in the middle, the flags lit
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   var t0 = performance.now(), vis = true, run = false;
