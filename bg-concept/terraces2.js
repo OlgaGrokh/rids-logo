@@ -126,7 +126,7 @@
     ' vec3 c=col*mult;',
     /* the coloured light: L its strength, tint its colour */
     ' float W0=60.*SC;vec3 UM=vec3(40.,72.,226.),SF=vec3(246.,136.,30.),WT=vec3(104.,206.,200.);',
-    ' float L=0.,rk=1.;vec3 tint=WT;float hw=PORT>.5?.2:.3,bi=b+(a-.75)*.06;',
+    ' float L=0.,rk=1.,gw=0.;vec3 tint=WT;float hw=PORT>.5?.2:.3,bi=b+(a-.75)*.06;',
     ' if(MODE<.5){', /* «Встреча» */
     '  float ph=fract(T/9.),pa=ss(0.,.55,ph),cy=mix(1.2,.52,pa),dA=mix(8.,.8,pa)*W0,fade=1.-ss(.5,.62,ph);',
     '  float gB=exp(-pow((s0+dA)/(2.4*W0),2.)-pow((b-cy)/.24,2.))*fade,gS=exp(-pow((s0-dA)/(2.4*W0),2.)-pow((b-cy)/.24,2.))*fade;',
@@ -161,13 +161,13 @@
     '   float t2=mod(T,d1+d2),dir=t2<d1?0.:1.,p=dir<.5?t2/d1:(t2-d1)/d2;',
     '   float q2=2.*p-1.,el=.5+.5*sign(q2)*pow(abs(q2),1.6);', /* «медленно»: the light lingers around the middle */
     '   float ctr=1.36-(slow>.5?el:ss(0.,.9,p))*1.86,br=.5+.5*sin(T*.9+dir*2.)*cos(T*.37+1.),z=.86+.28*br;',
-    '   float bt=b+(a-.75)*.1,dv=(bt-ctr)/((PORT>.5?.22:.32)*z),on=ss(0.,.08,p)*(1.-ss(.86,1.,p));',
+    '   float bt=b+(a-.75)*.1,dv=(bt-ctr)/((PORT>.5?.3:.44)*z),on=ss(0.,.08,p)*(1.-ss(.86,1.,p));',
     '   vec3 lo3=dir<.5?UM:SF,hi3=dir<.5?SF:UM;', /* bottom colour → clear light → top colour */
     '   vec4 tr=MODE<8.5?vec4(.12,.48,.52,.88):(MODE<10.5?vec4(.36,.49,.51,.64):(MODE<11.5?vec4(.46,.5,.5,.54):vec4(.36,.48,.52,.64)));',
     '   float wk=MODE>10.5&&MODE<11.5?.55:1.;', /* «вспышка»: the turn only half-way to the clear light, carried by the flash */
     '   tint=mix(mix(lo3,mix(lo3,WT,wk),ss(tr.x,tr.y,p)),hi3,ss(tr.z,tr.w,p));',
     '   float fls=MODE>10.5&&MODE<11.5?.55*exp(-pow((p-.5)/.045,2.)):0.;',
-    '   L=exp(-dv*dv)*on*(.7+.42*br)*(1.+.2*(1.-abs(p-.5)*2.)+fls)*mix(.25,1.,exp(-pow(s0/(8.*W0*z),2.)));',
+    '   L=exp(-dv*dv)*on*(.7+.42*br)*(1.+.2*(1.-abs(p-.5)*2.)+fls)*mix(.4,1.,exp(-pow(s0/(11.*W0*z),2.)));gw=1.;',
     '  }else if(MODE>6.5){', /* «Дыхание» */
     '   float ph=fract(T/16.5)*3.,wi=floor(ph),p=fract(ph),sf=(wi>.5&&wi<1.5)?1.:0.;',
     '   float ctr=1.36-ss(0.,.86+.14*sf,p)*1.86;',
@@ -212,9 +212,12 @@
     ' float seam=(k==-1||k==0)?1.15:1.;',
     /* warm light on a cool surface: the turquoise is first quieted where the light falls, so the saffron stays warm instead of
        mixing into olive */
-    ' float warm=ss(0.,60.,tint.r-tint.b),mx=min(1.,L*.55*seam);c=mix(c,vec3(dot(c,vec3(.3,.59,.11))),mx*.75*warm);',
-    ' c=mix(c,tint*(.42+.55*mult),mx);', /* the faces take the colour of the light (not added to the turquoise) */
-    ' c+=tint*(eR*.75+eL*.2)*L*.85*fl*rk;', /* the two seam strips — the meeting line — hold a little more of it */
+    /* «Перелив» (gw): a glow, a hint of colour — the colour softened towards the light of the turquoise, the faces only lightly tinted,
+       the rest given as light (Olga 07.12: too open, too bright, too sharp-edged) */
+    ' if(gw>.5)tint=mix(tint,mix(vec3(118.,196.,192.),vec3(240.,200.,160.),ss(0.,60.,tint.r-tint.b)),.3);', /* cool colours soften towards the turquoise light, warm ones towards warm light */
+    ' float warm=ss(0.,60.,tint.r-tint.b),mx=min(1.,L*(gw>.5?.28:.55)*seam);c=mix(c,vec3(dot(c,vec3(.3,.59,.11))),mx*.75*warm);',
+    ' c=mix(c,tint*(.42+.55*mult),mx);c+=tint*.13*L*gw;', /* the faces take the colour of the light (not added to the turquoise) */
+    ' c+=tint*(eR*.75+eL*.2)*L*.85*fl*rk*(1.-.35*gw);', /* the two seam strips — the meeting line — hold a little more of it */
     /* the cinematic grade: richer colour, a cool-turquoise key light from the upper right, deep tone-on-tone corners, soft S-curve */
     ' float lu=(c.r+c.g+c.b)/3.;c+=(c-lu)*.16;',
     ' float asp3=W/H,kx=(a-.9)*asp3,ky=b-.05,key=exp(-(kx*kx+ky*ky)/.55);c+=vec3(26.,58.,60.)*key;',
